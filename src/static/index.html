@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snooopybooth</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; padding:0 0 30px; background:#fdf6e3; background-image:radial-gradient(#f0e2b8 2px, transparent 2px); background-size:22px 22px; color:#111; font-family:"Comic Sans MS","Chalkboard SE",cursive,Arial,sans-serif; }
+    .roof { position:relative; z-index:1; background:#d62828; color:#fff; text-align:center; padding:44px 10px 12px; border-bottom:5px solid #111; clip-path:polygon(0 100%,0 35%,50% 0,100% 35%,100% 100%); }
+    .roof h1 { margin:0; font-size:clamp(38px, 5.5vw, 58px); font-weight:900; color:#ffdf00; -webkit-text-stroke:1.5px #111; text-shadow:4px 4px 0 #111; display:flex; align-items:center; justify-content:center; gap:0; letter-spacing:1px; }
+    .fq { position:fixed; z-index:3; font-size:13px; max-width:200px; background:#fff; border:2px solid #111; border-radius:12px; padding:3px 9px; box-shadow:2px 2px 0 #111; opacity:0; transition:opacity .6s; pointer-events:none; }
+    .fq.show { opacity:1; }
+    .logo { height:82px; max-width:120px; width:auto; object-fit:contain; mix-blend-mode:multiply; }
+    .side { display:block; flex:0 1 150px; max-width:170px; align-self:flex-start; }
+    .side img { display:block; width:100%; max-height:390px; object-fit:contain; mix-blend-mode:multiply; }
+
+    .layout { position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:24px; justify-content:center; align-items:flex-start; max-width:1300px; margin:0 auto; padding:22px 12px; }
+    .left { flex:0 0 auto; text-align:center; }
+    @media (min-width:900px) {
+      .left { position:sticky; top:12px; }
+      .side { display:block; flex:0 0 190px; max-width:190px; position:sticky; top:12px; align-self:flex-start; }
+    }
+
+    @media (max-width:899px) {
+      .side { flex:0 1 105px; max-width:105px; }
+      .side img { max-height:230px; }
+      .logo { height:62px; max-width:90px; }
+      .brand-header { min-height:145px; padding-top:28px; } .brand-title { font-size:clamp(38px, 9vw, 58px); } .brand-tagline { font-size:10px; letter-spacing:1px; }
+    }
+    #stage { display:block; margin:0 auto; width:auto; height:auto; max-width:340px; max-height:calc(100vh - 30px); background:#fff; border:4px solid #111; box-shadow:6px 6px 0 #111; touch-action:none; cursor:grab; }
+    .controls { flex:1 1 400px; max-width:640px; }
+    .panel { background:#fff; border:3px solid #111; border-radius:14px; padding:14px; margin-bottom:14px; box-shadow:4px 4px 0 #111; }
+    .panel h3 { margin:0 0 8px; color:#d62828; font-size:17px; }
+    button { padding:8px 13px; margin:3px; border:3px solid #111; border-radius:10px; background:#d62828; color:#fff; font:inherit; font-size:14px; font-weight:bold; cursor:pointer; box-shadow:2px 2px 0 #111; }
+    button:hover { background:#b91f1f; }
+    button.light { background:#ffe9a8; color:#111; }
+    button.light:hover { background:#ffdc73; }
+    button.on { background:#111; color:#fff; }
+    button:disabled { background:#bbb; color:#777; cursor:not-allowed; }
+    label { display:inline-block; margin:5px 8px 5px 0; font-size:14px; }
+    input[type=text], select, textarea { padding:5px 8px; border:2px solid #111; border-radius:6px; font-family:inherit; }
+    textarea { width:100%; }
+    #video { display:none; width:100%; max-width:320px; background:#000; transform:scaleX(-1); border-radius:8px; margin-top:6px; border:3px solid #111; }
+    #countdown { font-size:36px; font-weight:bold; color:#d62828; height:44px; }
+    #msg { color:#b91c1c; font-size:14px; }
+    .hint { font-size:13px; color:#666; margin:6px 0 0; }
+    .thumb { background:#fff; padding:3px; }
+    .thumb img { height:48px; display:block; }
+    .emoji { font-size:22px; padding:4px 8px; }
+
+    /* Clean red and yellow SNOOOPYBOOTH wordmark */
+    .brand-header {
+      min-height: 175px;
+      padding: 32px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: #d71920;
+      border-bottom: 7px solid #ffdf00;
+      box-shadow: 0 6px 0 #111;
+    }
+    .brand-title {
+      margin: 0;
+      padding: 0 10px 8px;
+      color: #ffdf00;
+      font-size: clamp(48px, 9vw, 100px);
+      font-weight: 1000;
+      line-height: 1;
+      letter-spacing: 2px;
+      -webkit-text-stroke: 3px #111;
+      paint-order: stroke fill;
+      text-shadow: 3px 3px 0 #111, 6px 6px 0 #111, 9px 10px 0 rgba(0,0,0,.28);
+      filter: drop-shadow(0 5px 0 rgba(255,223,0,.3));
+    }
+    .brand-title::before { content: none; }
+    .brand-tagline {
+      margin: 14px 0 0;
+      padding: 5px 16px;
+      color: #d71920;
+      background: #ffdf00;
+      border: 3px solid #111;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      box-shadow: 3px 3px 0 #111;
+    }
+    @media (max-width: 600px) {
+      .brand-header { min-height: 135px; padding: 22px 8px 18px; }
+      .brand-title { font-size: clamp(36px, 9vw, 58px); -webkit-text-stroke: 2px #111; letter-spacing: 1px; }
+      .brand-tagline { font-size: 9px; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <header class="brand-header">
+    <h1 class="brand-title">SNOOOPYBOOTH</h1>
+    <p class="brand-tagline">A little happiness, one photo at a time</p>
+  </header>
+
+  <div class="layout">
+
+    <div class="side" id="sideBox" style="display:none;">
+      <img id="sideImg" alt="">
+    </div>
+
+    <div class="left">
+      <canvas id="stage"></canvas>
+    </div>
+
+    <div class="controls">
+
+      <div class="panel">
+        <h3>1. How many photos?</h3>
+        <button class="light mode on" data-n="1" onclick="setMode(1)">Normal</button>
+        <button class="light mode" data-n="2" onclick="setMode(2)">2 photos</button>
+        <button class="light mode" data-n="3" onclick="setMode(3)">3 photos</button>
+        <button class="light mode" data-n="4" onclick="setMode(4)">4 photos</button>
+      </div>
+
+      <div class="panel">
+        <h3>2. Take photos</h3>
+        <button id="startBtn" onclick="startCamera()">Start camera</button>
+        <button id="snapBtn" onclick="takePhoto()" disabled>Take photo</button>
+        <button id="timerBtn" onclick="timerAll()" disabled>Take all (timer)</button>
+        <div id="countdown"></div>
+        <video id="video" autoplay playsinline muted></video>
+        <div id="msg"></div>
+        <label>or upload: <input type="file" id="upload" accept="image/*" multiple></label>
+        <div>
+          <button class="light" onclick="photos[sel]=null;redraw()">Clear selected photo</button>
+          <button class="light" onclick="photos=[null,null,null,null];sel=0;redraw()">Clear all</button>
+        </div>
+        <p class="hint">Click a photo slot on the picture to choose where the next photo goes.</p>
+      </div>
+
+      <div class="panel">
+        <h3>3. Frame and photo style</h3>
+        <label>Frame <input type="color" id="bg" value="#ffc2d4"></label>
+        <label>Stars <input type="color" id="starColor" value="#d90429"></label>
+        <label><input type="checkbox" id="stars" checked> Show stars</label>
+        <div>
+          <button class="light" onclick="preset('#ffc2d4','#d90429')">Pink</button>
+          <button class="light" onclick="preset('#d90429','#ffffff')">Red</button>
+          <button class="light" onclick="preset('#ffffff','#ff8fab')">White</button>
+          <button class="light" onclick="preset('#fdf6e3','#111111')">Cream</button>
+        </div>
+        <div>
+          <button class="light" onclick="setFilter('none')">Normal</button>
+          <button class="light" onclick="setFilter('grayscale(100%)')">Black &amp; White</button>
+          <button class="light" onclick="setFilter('sepia(100%)')">Sepia</button>
+          <button class="light" onclick="setFilter('saturate(200%)')">Vivid</button>
+        </div>
+        <label>Brightness <input type="range" id="brightness" min="50" max="150" value="100"></label>
+        <label>Contrast <input type="range" id="contrast" min="50" max="150" value="100"></label>
+      </div>
+
+      <div class="panel">
+        <h3>4. Quotes and caption</h3>
+        <label>Quotes (one per line, edit them!)</label>
+        <textarea id="quotes" rows="8">HAPINESS IS SNOOPY
+KISSES
+WHO DOES NOT LOVE SNOOPY
+GOOF GIRIEF
+HAPPY SNOOPY
+HAHAHA
+OWOOOO
+I LOVE YOU LIKE I LOVE SNOOPY
+I FEEL MEAN</textarea>
+        <div>
+          <button class="light" onclick="nextCaption()">Use a quote as my caption</button>
+        </div>
+        <div>
+          <label>Caption <input type="text" id="caption" placeholder="Write something"></label>
+          <label>Color <input type="color" id="captionColor" value="#d90429"></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>5. Stickers</h3>
+        <label>Add my Snoopy pictures: <input type="file" id="stickerUpload" accept="image/*" multiple></label>
+        <label><input type="checkbox" id="removeBg" checked> Remove white background</label>
+        <div id="tray"></div>
+        <p class="hint">Click a picture to put it on the photo. They are remembered in this browser.</p>
+        <button class="light" onclick="forgetStickers()">Remove all my pictures</button>
+        <div style="margin-top:8px;">
+          <button class="light emoji" onclick="addEmoji('⭐')">⭐</button>
+          <button class="light emoji" onclick="addEmoji('🌟')">🌟</button>
+          <button class="light emoji" onclick="addEmoji('✨')">✨</button>
+          <button class="light emoji" onclick="addEmoji('🐾')">🐾</button>
+          <button class="light emoji" onclick="addEmoji('🦴')">🦴</button>
+        </div>
+        <div>
+          <label>Words sticker <input type="text" id="stickerText" placeholder="Use | for a new line"></label>
+          <label>Color <input type="color" id="stickerColor" value="#d90429"></label>
+          <button class="light" onclick="addCustomText()">Add</button>
+        </div>
+        <div>
+          <button class="light" onclick="addText('everyone loves\na dog named\nsnoopy')">Add "everyone loves a dog named snoopy"</button>
+        </div>
+        <div style="margin-top:8px;">
+          <button onclick="resizeSel(1)">Bigger</button>
+          <button onclick="resizeSel(-1)">Smaller</button>
+          <button onclick="rotateSel(-15)">Rotate left</button>
+          <button onclick="rotateSel(15)">Rotate right</button>
+          <button class="light" onclick="deleteSel()">Delete selected</button>
+          <button class="light" onclick="stickers=[];selected=null;redraw()">Clear all</button>
+        </div>
+        <p class="hint">Click a sticker on the picture to select it, then drag it.</p>
+      </div>
+
+      <div class="panel">
+        <h3>6. Save</h3>
+        <button onclick="download()">Download picture</button>
+      </div>
+
+      <div class="panel">
+        <h3>Website pictures</h3>
+        <label>Left side picture: <input type="file" accept="image/*" onchange="sitePicUpload('side', this)"></label>
+        <p class="hint">Choose a picture and it appears on the left side of the website. It is remembered in this browser.</p>
+        <button class="light" onclick="clearSitePics()">Remove website pictures</button>
+      </div>
+
+      <div class="panel">
+        <h3>Page quotes</h3>
+        <label><input type="checkbox" id="showQ" checked> Small quotes popping up around the page</label>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const canvas = $('stage'), video = $('video'), tray = $('tray');
+    const mctx = document.createElement('canvas').getContext('2d');
+    let mode = 1, photos = [null,null,null,null], sel = 0, stream = null;
+    let baseFilter = 'none', stickers = [], selected = null, drag = null, qi = 0;
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    // ---------- Quotes ----------
+    function qlist() {
+      const l = $('quotes').value.split('\n').map(s => s.trim()).filter(Boolean);
+      return l.length ? l : ['Happiness is a warm puppy.'];
+    }
+    function nextCaption() {
+      const l = qlist();
+      $('caption').value = l[qi % l.length];
+      qi++;
+      redraw();
+    }
+
+    // Small quotes that pop up at random places around the page
+    function overlaps(a, b) {
+      return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+    }
+    function spawnQuote() {
+      if (!$('showQ').checked || document.querySelectorAll('.fq').length > 6) return;
+      const l = qlist();
+      const d = document.createElement('div');
+      d.className = 'fq';
+      d.textContent = l[Math.floor(Math.random() * l.length)];
+      document.body.appendChild(d);
+      const w = d.offsetWidth, h = d.offsetHeight;
+      const avoid = Array.from(document.querySelectorAll('.brand-header,.controls,#stage,.side img')).map(e => e.getBoundingClientRect());
+      let placed = false;
+      for (let t = 0; t < 30 && !placed; t++) {
+        const x = Math.random() * Math.max(1, innerWidth - w - 10) + 5;
+        const y = Math.random() * Math.max(1, innerHeight - h - 10) + 5;
+        const r = { left: x, right: x + w, top: y, bottom: y + h };
+        if (!avoid.some(a => overlaps(r, a))) {
+          d.style.left = x + 'px';
+          d.style.top = y + 'px';
+          d.style.transform = 'rotate(' + (Math.random() * 14 - 7) + 'deg)';
+          placed = true;
+        }
+      }
+      if (!placed) { d.remove(); return; }
+      requestAnimationFrame(() => d.classList.add('show'));
+      setTimeout(() => d.classList.remove('show'), 4500);
+      setTimeout(() => d.remove(), 5300);
+    }
+    setInterval(spawnQuote, 1800);
+
+    // ---------- Layout ----------
+    function layout() {
+      if (mode === 1) return { w:600, h:800, slots:[{x:45,y:45,w:510,h:560}], capY:705 };
+      const sw = 420, sh = 315, m = 40, g = 24, slots = [];
+      for (let i = 0; i < mode; i++) slots.push({ x:40, y:m + i*(sh+g), w:sw, h:sh });
+      const bottom = m + mode*(sh+g) - g;
+      return { w:500, h:bottom + 90, slots:slots, capY:bottom + 45 };
+    }
+    function setMode(n) {
+      mode = n; if (sel >= n) sel = 0;
+      const L = layout();
+      stickers.forEach(s => { s.x = Math.min(s.x, L.w); s.y = Math.min(s.y, L.h); });
+      document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+      redraw();
+    }
+    function filterString() {
+      return (baseFilter === 'none' ? '' : baseFilter + ' ') + 'brightness(' + $('brightness').value + '%) contrast(' + $('contrast').value + '%)';
+    }
+    function rng(seed) {
+      return () => {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    function drawStar(x, cx, cy, r, rot) {
+      x.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.45, a = rot + i * Math.PI / 5 - Math.PI / 2;
+        const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+        if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.closePath(); x.fill();
+    }
+    function rr(x, a, b, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); }
+
+    // ---------- Stickers on the picture ----------
+    function fontFor(s) { return s.type === 'emoji' ? s.size + 'px serif' : 'bold ' + s.size + 'px "Comic Sans MS","Chalkboard SE",cursive'; }
+    function box(s) {
+      if (s.type === 'img') return { w:s.size, h:s.size * s.img.height / s.img.width };
+      mctx.font = fontFor(s);
+      const lines = s.text.split('\n'); let w = 0;
+      lines.forEach(l => { w = Math.max(w, mctx.measureText(l).width); });
+      return { w:w + 8, h:lines.length * s.size * 1.15 };
+    }
+    function drawSticker(x, s) {
+      const b = box(s);
+      x.save(); x.translate(s.x, s.y); x.rotate(s.rot);
+      if (s.type === 'img') x.drawImage(s.img, -b.w/2, -b.h/2, b.w, b.h);
+      else {
+        x.font = fontFor(s); x.textAlign = 'center'; x.textBaseline = 'middle';
+        const lines = s.text.split('\n'), lh = s.size * 1.15;
+        lines.forEach((ln, i) => {
+          const y = (i - (lines.length - 1) / 2) * lh;
+          if (s.type === 'text') { x.lineJoin = 'round'; x.lineWidth = s.size * 0.2; x.strokeStyle = '#fff'; x.strokeText(ln, 0, y); x.fillStyle = s.color; }
+          x.fillText(ln, 0, y);
+        });
+      }
+      x.restore();
+    }
+    function hit(s, px, py) {
+      const b = box(s), dx = px - s.x, dy = py - s.y, c = Math.cos(-s.rot), sn = Math.sin(-s.rot);
+      return Math.abs(dx*c - dy*sn) <= b.w/2 && Math.abs(dx*sn + dy*c) <= b.h/2;
+    }
+
+    // ---------- Render ----------
+    function render(c, ui, k) {
+      const L = layout(), x = c.getContext('2d');
+      c.width = L.w * k; c.height = L.h * k; x.scale(k, k);
+      const bg = $('bg').value;
+      x.fillStyle = bg; x.fillRect(0, 0, L.w, L.h);
+      if ($('stars').checked) {
+        const rand = rng(7), n = Math.round(L.w * L.h / 3000);
+        x.fillStyle = $('starColor').value;
+        for (let i = 0; i < n; i++) {
+          const sx = rand()*L.w, sy = rand()*L.h, r = 9 + rand()*22, rot = rand()*2;
+          if (L.slots.some(s => sx > s.x-r && sx < s.x+s.w+r && sy > s.y-r && sy < s.y+s.h+r)) continue;
+          drawStar(x, sx, sy, r, rot);
+        }
+      }
+      L.slots.forEach((s, i) => {
+        x.save(); rr(x, s.x, s.y, s.w, s.h, 12); x.clip();
+        const p = photos[i];
+        if (p) {
+          const f = Math.max(s.w / p.width, s.h / p.height), dw = p.width*f, dh = p.height*f;
+          x.filter = filterString();
+          x.drawImage(p, s.x + (s.w-dw)/2, s.y + (s.h-dh)/2, dw, dh);
+        } else {
+          x.fillStyle = '#fff'; x.fillRect(s.x, s.y, s.w, s.h);
+          if (ui) { x.fillStyle = '#ccc'; x.font = '70px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i + 1, s.x + s.w/2, s.y + s.h/2); }
+        }
+        x.restore();
+        x.lineWidth = 6; x.strokeStyle = '#111'; rr(x, s.x, s.y, s.w, s.h, 12); x.stroke();
+      });
+      const cap = $('caption').value;
+      if (cap) {
+        x.font = '38px "Comic Sans MS","Chalkboard SE",cursive'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = bg; x.strokeText(cap, L.w/2, L.capY, L.w - 50);
+        x.fillStyle = $('captionColor').value; x.fillText(cap, L.w/2, L.capY, L.w - 50);
+      }
+      stickers.forEach(s => drawSticker(x, s));
+      if (ui) {
+        x.strokeStyle = '#d62828';
+        if (mode > 1) { const s = L.slots[sel]; x.lineWidth = 6; rr(x, s.x - 4, s.y - 4, s.w + 8, s.h + 8, 14); x.stroke(); }
+        if (selected) {
+          const b = box(selected);
+          x.save(); x.translate(selected.x, selected.y); x.rotate(selected.rot);
+          x.setLineDash([8, 6]); x.lineWidth = 2; x.strokeRect(-b.w/2, -b.h/2, b.w, b.h); x.restore();
+        }
+      }
+    }
+    function redraw() { render(canvas, true, 1); }
+
+    // ---------- Camera and upload ----------
+    async function startCamera() {
+      $('msg').textContent = '';
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        $('msg').textContent = 'The camera only works on http://localhost:5000 (or https). Open the page from the Ports tab in VS Code.'; return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video:true });
+        video.srcObject = stream; video.style.display = 'block';
+        $('snapBtn').disabled = false; $('timerBtn').disabled = false; $('startBtn').textContent = 'Camera on';
+      } catch (e) { $('msg').textContent = 'Could not open the camera. Click Allow when the browser asks, and check no other app is using it.'; }
+    }
+    function grab() {
+      const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+      const x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(video, 0, 0); return c;
+    }
+    function takePhoto() {
+      if (!stream || !video.videoWidth) return;
+      photos[sel] = grab(); sel = (sel + 1) % mode; redraw();
+    }
+    async function timerAll() {
+      if (!stream || !video.videoWidth) return;
+      $('snapBtn').disabled = true; $('timerBtn').disabled = true;
+      for (let i = 0; i < mode; i++) {
+        sel = i; redraw();
+        for (let n = 3; n >= 1; n--) { $('countdown').textContent = n; await sleep(1000); }
+        $('countdown').textContent = ''; photos[i] = grab(); redraw(); await sleep(300);
+      }
+      $('snapBtn').disabled = false; $('timerBtn').disabled = false;
+    }
+    function fileToCanvas(file) {
+      return new Promise(res => {
+        const img = new Image();
+        img.onload = () => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); res(c); };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+    $('upload').addEventListener('change', async function () {
+      for (const f of Array.from(this.files).slice(0, 4)) { photos[sel] = await fileToCanvas(f); sel = (sel + 1) % mode; }
+      this.value = ''; redraw();
+    });
+
+    function preset(bg, st) { $('bg').value = bg; $('starColor').value = st; redraw(); }
+    function setFilter(f) { baseFilter = f; redraw(); }
+    ['brightness','contrast','caption','captionColor','bg','starColor','stars'].forEach(id => $(id).addEventListener('input', redraw));
+
+    // ---------- Your Snoopy pictures ----------
+    function removeWhite(x, w, h) {
+      const id = x.getImageData(0, 0, w, h), d = id.data, seen = new Uint8Array(w*h), st = [];
+      const white = p => d[p*4] > 225 && d[p*4+1] > 225 && d[p*4+2] > 225;
+      const push = (px, py) => { const p = py*w + px; if (!seen[p] && white(p)) { seen[p] = 1; st.push(p); } };
+      for (let i = 0; i < w; i++) { push(i, 0); push(i, h-1); }
+      for (let j = 0; j < h; j++) { push(0, j); push(w-1, j); }
+      while (st.length) {
+        const p = st.pop(); d[p*4+3] = 0;
+        const px = p % w, py = (p - px) / w;
+        if (px > 0) push(px-1, py);
+        if (px < w-1) push(px+1, py);
+        if (py > 0) push(px, py-1);
+        if (py < h-1) push(px, py+1);
+      }
+      x.putImageData(id, 0, 0);
+    }
+    function trim(c) {
+      const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (d[(y*w+x)*4+3] > 10) { if (x<x0) x0=x; if (x>x1) x1=x; if (y<y0) y0=y; if (y>y1) y1=y; }
+      }
+      if (x1 < 0) return c;
+      const o = document.createElement('canvas'); o.width = x1-x0+1; o.height = y1-y0+1;
+      o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o;
+    }
+    function fileToSticker(file) {
+      return new Promise(res => {
+        const img = new Image();
+        img.onload = () => {
+          const sc = Math.min(1, 500 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth*sc); c.height = Math.round(img.naturalHeight*sc);
+          const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(img, 0, 0, c.width, c.height);
+          if ($('removeBg').checked) { removeWhite(x, c.width, c.height); res(trim(c)); } else res(c);
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem('booth_stickers') || '[]'); } catch (e) { saved = []; }
+    function saveList() { try { localStorage.setItem('booth_stickers', JSON.stringify(saved)); } catch (e) {} }
+    function addThumb(c) {
+      const b = document.createElement('button'); b.className = 'thumb light';
+      const im = new Image(); im.src = c.toDataURL('image/png'); b.appendChild(im);
+      b.onclick = () => place({ type:'img', img:c, size:200 }); tray.appendChild(b);
+    }
+    saved.forEach(u => {
+      const im = new Image();
+      im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); addThumb(c); };
+      im.src = u;
+    });
+    $('stickerUpload').addEventListener('change', async function () {
+      for (const f of Array.from(this.files)) { const c = await fileToSticker(f); addThumb(c); saved.push(c.toDataURL('image/png')); }
+      saveList(); this.value = '';
+    });
+    function forgetStickers() { saved = []; tray.innerHTML = ''; saveList(); }
+
+    // ---------- Add and change stickers ----------
+    function place(s) {
+      const L = layout(), sl = L.slots[Math.min(sel, L.slots.length - 1)];
+      s.x = L.w / 2; s.y = sl.y + sl.h / 2; s.rot = 0; stickers.push(s); selected = s; redraw();
+    }
+    function addEmoji(e) { place({ type:'emoji', text:e, size:80 }); }
+    function addText(t) { place({ type:'text', text:t, size:40, color:$('stickerColor').value }); }
+    function addCustomText() {
+      const t = $('stickerText').value.trim().replace(/\|/g, '\n');
+      if (!t) { alert('Type some words first!'); return; }
+      addText(t);
+    }
+    function resizeSel(d) {
+      if (!selected) { alert('Click a sticker first!'); return; }
+      selected.size = Math.max(16, Math.min(900, selected.size * (d > 0 ? 1.15 : 1/1.15))); redraw();
+    }
+    function rotateSel(deg) {
+      if (!selected) { alert('Click a sticker first!'); return; }
+      selected.rot += deg * Math.PI / 180; redraw();
+    }
+    function deleteSel() {
+      if (!selected) { alert('Click a sticker first!'); return; }
+      stickers = stickers.filter(s => s !== selected); selected = null; redraw();
+    }
+
+    function ptr(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x:(e.clientX - r.left) * canvas.width / r.width, y:(e.clientY - r.top) * canvas.height / r.height };
+    }
+    canvas.addEventListener('pointerdown', e => {
+      const p = ptr(e); selected = null;
+      for (let i = stickers.length - 1; i >= 0; i--) {
+        if (hit(stickers[i], p.x, p.y)) {
+          selected = stickers[i]; stickers.push(stickers.splice(i, 1)[0]);
+          drag = { dx:p.x - selected.x, dy:p.y - selected.y }; canvas.setPointerCapture(e.pointerId); break;
+        }
+      }
+      if (!selected) layout().slots.forEach((s, i) => { if (p.x >= s.x && p.x <= s.x+s.w && p.y >= s.y && p.y <= s.y+s.h) sel = i; });
+      redraw();
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!drag || !selected) return;
+      const p = ptr(e);
+      selected.x = Math.max(0, Math.min(canvas.width, p.x - drag.dx));
+      selected.y = Math.max(0, Math.min(canvas.height, p.y - drag.dy)); redraw();
+    });
+    canvas.addEventListener('pointerup', () => { drag = null; });
+
+    function download() {
+      if (!photos.slice(0, mode).some(Boolean)) { alert('Take or upload a photo first!'); return; }
+      const c = document.createElement('canvas'); render(c, false, 2);
+      const a = document.createElement('a'); a.download = 'oopybooth.png'; a.href = c.toDataURL('image/png'); a.click();
+    }
+
+    // ---------- Website picture (left side) ----------
+    function setSitePic(key, url) {
+      if (key !== 'side') return;
+      $('sideImg').src = url;
+      $('sideBox').style.display = '';
+    }
+    function sitePicUpload(key, input) {
+      const f = input.files[0]; if (!f) return;
+      const img = new Image();
+      img.onload = () => {
+        const sc = Math.min(1, 700 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        const url = c.toDataURL('image/jpeg', 0.92);
+        try { localStorage.setItem('booth_site_' + key, url); } catch (e) {}
+        setSitePic(key, url); input.value = '';
+      };
+      img.src = URL.createObjectURL(f);
+    }
+    function clearSitePics() {
+      try { localStorage.removeItem('booth_site_side'); } catch (e) {}
+      $('sideBox').style.display = 'none';
+    }
+    try { const u = localStorage.getItem('booth_site_side'); if (u) setSitePic('side', u); } catch (e) {}
+
+    redraw();
+  </script>
+</body>
+</html>
