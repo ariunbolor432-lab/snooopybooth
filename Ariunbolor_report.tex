@@ -1,0 +1,217 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifXeTeX\else
+  \errmessage{Compile this file with XeLaTeX. On Overleaf, set the compiler of the project to XeLaTeX}
+  \csname @@end\endcsname
+\fi
+\usepackage[margin=25mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{fvextra}
+\usepackage[hidelinks]{hyperref}
+\fvset{frame=single, framesep=2mm, fontsize=\small, breaklines=true}
+\setcounter{tocdepth}{1}
+\setlength{\parskip}{3pt}
+
+\title{Term Project Final Report\\[6pt]\large Snooopybooth: a web photobooth}
+\author{Ariunbolor (202617195)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Overview}
+
+\subsection{Topic and Purpose}
+Snooopybooth is a free photobooth that runs in the web browser. Real photobooths cost money every time they are used, so this project lets anyone take photos with their own camera (or upload photos), decorate the picture, and save it. The intended users are people who want a fun, free photo strip without visiting a booth.
+
+\subsection{Main Features}
+\begin{itemize}
+\item \textbf{Layout selection}: Normal, 2, 3 or 4 photo layouts
+\item \textbf{Photo capture}: Camera (single shot or timer) and image upload
+\item \textbf{Frame and photo style}: Frame and star colors, 4 filters, brightness, contrast
+\item \textbf{Quotes and captions}: Editable quote list, caption text and color
+\item \textbf{Stickers}: Own pictures, emoji, word stickers; move, resize, rotate, delete; saved in the browser
+\item \textbf{Download}: Save the finished picture as a PNG
+\item \textbf{Input validation and messages}: Alerts and messages for invalid actions
+\end{itemize}
+
+\subsection{Runtime Environment}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Item & Details \\
+\midrule
+Language and version & Python 3.13 \\
+Frameworks and libraries & Flask 3.x (server); HTML, CSS and plain JavaScript (page) \\
+Browser & Google Chrome (camera access needs \texttt{localhost} or HTTPS) \\
+Where it runs & Own PC, \texttt{http://localhost:5000} \\
+Database & None (see below) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Note on the database.} This project does not use a database. Flask only sends the page (\texttt{index.html}) to the browser. All editing happens in the browser, and the only stored data (the user's sticker pictures and an optional side picture) is kept in the browser's \texttt{localStorage}. For this reason the database design, query, index and transaction parts of the template are not applicable and have been left out.
+
+\section{Requirements and User Scenarios}
+
+\subsection{Requirements}
+\begin{center}
+\begin{tabularx}{\linewidth}{l X l}
+\toprule
+ID & Requirement & Related feature \\
+\midrule
+REQ-01 & The user can choose a layout of 1, 2, 3 or 4 photos. & FEAT-01 \\
+REQ-02 & The user can take photos with the camera, one at a time or all at once with a 3-second timer. & FEAT-02 \\
+REQ-03 & The user can upload images from the device instead of using the camera. & FEAT-02 \\
+REQ-04 & The user can change the frame color, stars, photo filter, brightness and contrast. & FEAT-03 \\
+REQ-05 & The user can add a caption, taken from an editable quote list or typed freely, with a chosen color. & FEAT-04 \\
+REQ-06 & The user can add stickers (own pictures, emoji, words) and move, resize, rotate and delete them. & FEAT-05 \\
+REQ-07 & Uploaded sticker pictures get their white background removed and are remembered in the browser. & FEAT-05 \\
+REQ-08 & The user can download the finished picture as a PNG file. & FEAT-06 \\
+REQ-09 & The app shows a clear message for invalid actions (no photo, empty text, no selection, camera blocked). & FEAT-07 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{User Scenarios}
+
+\paragraph{Scenario 1: Making a 2-photo strip.}
+The user opens the page, chooses the \emph{2 photos} layout, starts the camera and clicks \emph{Take all (timer)}. The page counts 3-2-1 before each photo and fills both slots. The user picks the Pink frame and the Sepia filter, adds a quote as the caption, places a star sticker, and clicks \emph{Download picture}. The downloaded PNG matches the preview.
+
+\paragraph{Scenario 2 (exception case): Invalid actions and a blocked camera.}
+The user clicks \emph{Download picture} before adding any photo; the page shows an alert and downloads nothing. Clicking \emph{Add} with an empty words box, or \emph{Bigger} with no sticker selected, also shows an alert and changes nothing. If the user blocks the camera, the page shows a message and keeps the capture buttons disabled; the user can upload images instead and continue.
+
+\subsection{UML Diagrams}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{usecase.png}
+  \caption{Use case diagram}
+  \label{fig:usecase}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{sequence.png}
+  \caption{Sequence diagram of a normal run (user, browser, Flask server, camera)}
+  \label{fig:sequence}
+\end{figure}
+
+\section{Features, Functions and Data Handling}
+
+\subsection{Feature--Function Mapping}
+Because there is no database, the query column is replaced by the JavaScript functions in \texttt{src/static/index.html} that implement each feature.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l l >{\raggedright\arraybackslash}p{0.33\linewidth} X}
+\toprule
+Feature & Function & Code & Description \\
+\midrule
+FEAT-01 & FUNC-01 & \texttt{setMode(), layout()} & Sets the number of slots and the picture size \\
+FEAT-02 & FUNC-02 & \texttt{startCamera(), takePhoto(), grab()} & Opens the camera and copies the current video frame into a slot \\
+FEAT-02 & FUNC-03 & \texttt{timerAll()} & Counts down 3-2-1 and takes one photo per slot \\
+FEAT-02 & FUNC-04 & \texttt{upload handler, fileToCanvas()} & Loads chosen image files into the slots \\
+FEAT-03 & FUNC-05 & \texttt{preset(), setFilter(), filterString(), render()} & Applies colors, filter, brightness and contrast and redraws the picture \\
+FEAT-04 & FUNC-06 & \texttt{qlist(), nextCaption()} & Reads the quote list and puts the next quote in the caption box \\
+FEAT-05 & FUNC-07 & \texttt{fileToSticker(), removeWhite(), trim(), saveList()} & Removes the white background, trims the picture and saves it in localStorage \\
+FEAT-05 & FUNC-08 & \texttt{place(), addEmoji(), addText(), addCustomText()} & Adds a sticker to the picture \\
+FEAT-05 & FUNC-09 & \texttt{resizeSel(), rotateSel(), deleteSel(), pointer events} & Changes the selected sticker and lets the user drag it \\
+FEAT-06 & FUNC-10 & \texttt{download()} & Renders the picture at 2x size and saves it as PNG \\
+FEAT-07 & FUNC-11 & \texttt{alert() and \#msg checks inside the functions above} & Tells the user what to do when an action is not possible \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{How the Picture Is Drawn}
+All editing is drawn on one HTML canvas. The function \texttt{render()} redraws the whole picture every time something changes: background and stars, photo slots with the chosen filter, caption, and then the stickers. The same function renders the preview (scale 1) and the downloaded file (scale 2), so the two look the same.
+
+\subsection{Stored Data and Input Safety}
+\begin{itemize}
+  \item \textbf{Stored data:} sticker pictures are saved as PNG data in \texttt{localStorage} (key \texttt{booth\_stickers}); the optional side picture uses \texttt{booth\_site\_side}. Nothing is sent to the server.
+  \item \textbf{File inputs} accept images only (\texttt{accept="image/*"}).
+  \item \textbf{Text input} (caption, words stickers, quotes) is drawn on the canvas with \texttt{fillText} or shown with \texttt{textContent}, never inserted as HTML, so typed text cannot run as code. There is no SQL, so SQL injection does not apply.
+\end{itemize}
+
+\section{Test Results}
+
+\subsection{Test Specifications and Results}
+The tests were run automatically in Google Chrome (Playwright), using Chrome's built-in fake camera for the camera tests. Expected and actual results are also in the Test sheet of \texttt{Ariunbolor\_spec.xlsx}.
+
+\begin{center}
+\scriptsize
+\begin{tabularx}{\linewidth}{l l X X X c}
+\toprule
+ID & Req. & Input & Expected result & Actual result & Pass \\
+\midrule
+TEST-01 & REQ-01 & Click "3 photos" & The picture shows 3 photo slots. & 3 photo slots drawn; canvas 500x1123 & Yes \\
+TEST-02 & REQ-02 & Click "Start camera" and allow the camera & Live video appears; "Take photo" and "Take all (timer)" are enabled. & Live video shown; 'Take photo' and 'Take all (timer)' enabled; button text 'Camera on' & Yes \\
+TEST-03 & REQ-02 & Click "Take photo" & The current camera frame appears in the selected slot. & Photo captured into slot 1 & Yes \\
+TEST-04 & REQ-02 & Choose "2 photos", click "Take all (timer)" & Countdown 3-2-1 before each photo; both slots are filled. & Countdown showed ['1', '2', '3']; both slots filled automatically & Yes \\
+TEST-05 & REQ-03 & Choose a JPG in the upload field & The image is placed in the selected slot. & Uploaded image placed in slot 1 & Yes \\
+TEST-06 & REQ-04 & Upload a photo, click "Sepia" & The photo is shown in sepia tones. & Filter set to sepia(100\%); picture colors changed & Yes \\
+TEST-07 & REQ-05 & Click "Use a quote as my caption" & The first quote of the list appears in the caption box and on the picture. & Caption box filled with quote: HAPINESS IS SNOOPY & Yes \\
+TEST-08 & REQ-06 & Click the star emoji, then drag it with the mouse & A star sticker appears and follows the mouse. & Star sticker added (count 1); dragged from (300,325) to (406,396) & Yes \\
+TEST-09 & REQ-07 & Upload a PNG with a white background (Remove white background ticked) & A sticker is added to the tray; its background is transparent. & Sticker added to tray; white corner alpha = 0 (transparent) & Yes \\
+TEST-10 & REQ-08 & With photos in the slots, click "Download picture" & A PNG file is downloaded. & File 'oopybooth.png' downloaded (139687 bytes) & Yes \\
+TEST-11 & REQ-09 & Click "Download picture" with no photos & An alert asks the user to take or upload a photo; no file is downloaded. & Alert: 'Take or upload a photo first!'; no file downloaded & Yes \\
+TEST-12 & REQ-09 & Click "Add" with an empty words box & An alert asks the user to type some words; no sticker is added. & Alert: 'Type some words first!'; no sticker added & Yes \\
+TEST-13 & REQ-09 & Click "Bigger" with no sticker selected & An alert asks the user to click a sticker first. & Alert: 'Click a sticker first!' & Yes \\
+TEST-14 & REQ-07 & Add a sticker picture, then reload the page & The sticker is still in the tray. & After page reload the tray still shows 1 saved sticker & Yes \\
+TEST-15 & REQ-09 & Click "Start camera" when no camera is available or access is blocked & An error message is shown; capture buttons stay disabled. & Message shown: 'Could not open the camera. Click Allow when the browser asks, and check no other app is using it.'; capture buttons stay disabled & Yes \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Results of the Demo Situations}
+
+\paragraph{Normal run and result verification.}
+A 2-photo layout was filled with the camera, then a caption, a star sticker and the Vivid filter were added (Figure~\ref{fig:demo}). The downloaded file (Figure~\ref{fig:result}) shows the same photos, caption and sticker as the preview (TEST-01 to TEST-10). The green picture is Chrome's fake test camera.
+
+\paragraph{Concurrent transactions.}
+Not applicable: there is no database or server-side state, so users cannot modify shared data at the same time. Each browser tab keeps its own picture.
+
+\paragraph{Invalid input.}
+Downloading with no photo, adding an empty words sticker, resizing with no sticker selected, and starting a blocked camera all show a clear message and change nothing (TEST-11, 12, 13, 15). Browser alerts cannot be captured in a screenshot, so Figure~\ref{fig:invalid} shows the camera-blocked message instead.
+
+\paragraph{Interruption during execution (rollback).}
+Not applicable: there are no database transactions. If the page is closed in the middle of editing, the unfinished picture is simply lost; only the saved sticker pictures remain in \texttt{localStorage} (TEST-14).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{demo_normal.png}
+  \caption{Normal run: editing a 2-photo picture}
+  \label{fig:demo}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.4\linewidth]{demo_result.png}
+  \caption{The downloaded picture}
+  \label{fig:result}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\linewidth]{demo_invalid.png}
+  \caption{Invalid input: message shown when the camera cannot be opened (capture buttons stay disabled)}
+  \label{fig:invalid}
+\end{figure}
+
+\section{Conclusion}
+Snooopybooth lets a user take or upload photos, decorate them, and download the result, all in the browser. All 15 tests passed. Limitations: the picture is not saved between visits (only stickers are); the server only delivers the page, so photos cannot be shared online; the app was tested only in Chrome; and the downloaded file is always named \texttt{oopybooth.png}. Possible improvements: add a database and accounts to keep a gallery of saved pictures, add more layouts and frames, and support sharing by link.
+
+\appendix
+\section{Repository and Demo Video}
+\begin{itemize}
+  \item Repository: \url{https://github.com/ariunbolor432-lab/snooopybooth}
+  \item Demo video: \url{https://youtu.be/t6xrkqeLhQc}
+\end{itemize}
+
+\end{document}
