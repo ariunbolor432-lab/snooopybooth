@@ -16,8 +16,8 @@ Presented by Ariunbolor (202617195).
 ## How to run
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_ID/YOUR_REPO.git
-cd YOUR_REPO/src
+git clone https://github.com/ariunbolor432-lab/snooopybooth.git
+cd snooopybooth/src
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
@@ -39,7 +39,7 @@ Then open http://localhost:5000 in your browser. The camera only works on `local
 
 ## Demo video
 
-TODO: paste your YouTube (Unlisted) or Google Drive link here.
+https://youtu.be/t6xrkqeLhQc
 
 ## Repository layout
 
